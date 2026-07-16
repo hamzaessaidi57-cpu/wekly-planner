@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التخطيط الأسبوعية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue-deep:#0c2740;
+    --blue-mid:#123a5c;
+    --blue-line: rgba(255,255,255,0.08);
+    --blue-line-strong: rgba(255,255,255,0.16);
+    --ink:#eef3f7;
+    --ink-dim:#9db4c9;
+    --cyan:#6fd8ff;
+    --amber:#ffb84d;
+    --paper:#f4efdf;
+    --paper-shadow: rgba(0,0,0,0.35);
+    --danger:#ff8a80;
+    --good:#7CFC8A;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:
+      linear-gradient(var(--blue-line) 1px, transparent 1px) 0 0/ 28px 28px,
+      linear-gradient(90deg, var(--blue-line) 1px, transparent 1px) 0 0/ 28px 28px,
+      radial-gradient(ellipse at 20% 0%, var(--blue-mid), var(--blue-deep) 70%);
+    min-height:100vh;
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    padding-bottom:60px;
+  }
+  .display{font-family:'Space Grotesk', sans-serif;}
+  .mono{font-family:'JetBrains Mono', monospace; direction:ltr;}
+
+  .wrap{max-width:1240px; margin:0 auto; padding:0 26px;}
+
+  header{padding:38px 0 26px; border-bottom:1px dashed var(--blue-line-strong);}
+  header .top-row{display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:18px;}
+  .tag{
+    font-family:'JetBrains Mono', monospace; font-size:.72rem; letter-spacing:2px;
+    color:var(--cyan); direction:ltr; display:block; margin-bottom:10px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif; font-weight:700;
+    font-size:clamp(1.7rem, 3.4vw, 2.5rem); color:var(--ink); margin-bottom:6px;
+  }
+  header p.sub{color:var(--ink-dim); font-size:.98rem; max-width:56ch;}
+
+  .stats-row{display:flex; gap:14px; flex-wrap:wrap;}
+  .stat-chip{
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--blue-line-strong);
+    padding:12px 18px;
+    min-width:110px;
+    text-align:center;
+  }
+  .stat-chip .num{font-family:'Space Grotesk',sans-serif; font-size:1.5rem; color:var(--cyan); font-weight:700;}
+  .stat-chip .lbl{font-size:.72rem; color:var(--ink-dim); margin-top:2px;}
+
+  /* ===== progress bars per day ===== */
+  .load-bars{
+    display:flex; align-items:flex-end; gap:6px; height:46px; margin-top:22px;
+  }
+  .load-bar{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px;}
+  .load-bar .bar{
+    width:100%; background:linear-gradient(180deg, var(--cyan), rgba(111,216,255,0.15));
+    border-radius:2px 2px 0 0; min-height:3px; transition:height .35s ease;
+  }
+  .load-bar .d{font-size:.62rem; color:var(--ink-dim); font-family:'JetBrains Mono',monospace;}
+
+  /* ===== week grid ===== */
+  .week-section{padding:40px 0;}
+  .section-title{
+    display:flex; align-items:center; gap:12px; margin-bottom:20px;
+  }
+  .section-title h2{font-family:'Space Grotesk',sans-serif; font-size:1.25rem;}
+  .section-title .line{flex:1; height:1px; background:var(--blue-line-strong); border-top:1px dashed var(--blue-line-strong); background:none;}
+
+  .week-grid{
+    display:grid;
+    grid-template-columns:repeat(7, minmax(180px, 1fr));
+    gap:14px;
+    overflow-x:auto;
+    padding-bottom:8px;
+  }
+  .day-card{
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--blue-line-strong);
+    min-height:280px;
+    display:flex; flex-direction:column;
+    position:relative;
+  }
+  .day-card::before{
+    content:"";
+    position:absolute; inset:6px;
+    border:1px dashed var(--blue-line);
+    pointer-events:none;
+  }
+  .day-head{
+    padding:14px 14px 10px;
+    border-bottom:1px dashed var(--blue-line-strong);
+  }
+  .day-head .name{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1rem; color:var(--ink);}
+  .day-head .count{font-family:'JetBrains Mono',monospace; font-size:.68rem; color:var(--cyan); direction:ltr;}
+
+  .task-list{flex:1; padding:10px 12px; display:flex; flex-direction:column; gap:8px; overflow-y:auto;}
+  .task{
+    display:flex; align-items:flex-start; gap:8px;
+    background:rgba(255,255,255,0.04);
+    border-inline-start:2px solid var(--cyan);
+    padding:8px 10px;
+    font-size:.86rem;
+  }
+  .task.done{border-inline-start-color:var(--good); opacity:.55;}
+  .task.done .txt{text-decoration:line-through;}
+  .task input[type=checkbox]{accent-color: var(--good); margin-top:3px; cursor:pointer;}
+  .task .txt-col{flex:1; display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .task .time-badge{
+    font-family:'JetBrains Mono', monospace; font-size:.68rem; color:var(--amber);
+    direction:ltr; text-align:right; align-self:flex-start;
+  }
+  .task .txt{line-height:1.4; word-break:break-word;}
+  .task .del{
+    background:none; border:none; color:var(--ink-dim); cursor:pointer; font-size:.9rem; line-height:1;
+    padding:2px 4px;
+  }
+  .task .del:hover{color:var(--danger);}
+
+  .empty-hint{color:var(--ink-dim); font-size:.78rem; text-align:center; padding:16px 8px;}
+
+  .day-add{
+    padding:10px; border-top:1px dashed var(--blue-line-strong); display:flex; gap:6px; flex-wrap:wrap;
+  }
+  .day-add input[type=text]{
+    flex:1; min-width:70px; background:transparent; border:1px solid var(--blue-line-strong);
+    color:var(--ink); padding:7px 9px; font-size:.82rem; font-family:inherit;
+  }
+  .day-add input[type=time]{
+    width:92px; background:transparent; border:1px solid var(--blue-line-strong);
+    color:var(--ink); padding:6px 7px; font-size:.74rem; font-family:'JetBrains Mono',monospace;
+    direction:ltr; color-scheme:dark;
+  }
+  .day-add input::placeholder{color:var(--ink-dim);}
+  .day-add input:focus{outline:1px solid var(--cyan); border-color:var(--cyan);}
+  .day-add button{
+    background:var(--cyan); border:none; color:#062033; font-weight:700;
+    width:32px; cursor:pointer; font-size:1rem;
+  }
+  .day-add button:hover{background:#8fe3ff;}
+
+  /* ===== ideas / corkboard section ===== */
+  .ideas-section{padding:20px 0 10px;}
+  .board{
+    background:
+      radial-gradient(circle at 10% 10%, rgba(255,255,255,0.03), transparent 60%),
+      #0a2038;
+    border:1px solid var(--blue-line-strong);
+    padding:26px;
+    position:relative;
+  }
+  .board-head{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:20px;}
+  .board-head h2{font-family:'Space Grotesk',sans-serif; font-size:1.2rem;}
+  .board-head p{color:var(--ink-dim); font-size:.85rem; margin-top:4px; max-width:52ch;}
+
+  .idea-add{display:flex; gap:8px; margin-bottom:22px; max-width:520px;}
+  .idea-add input{
+    flex:1; background:rgba(255,255,255,0.05); border:1px solid var(--blue-line-strong);
+    color:var(--ink); padding:11px 14px; font-family:inherit; font-size:.9rem;
+  }
+  .idea-add input:focus{outline:1px solid var(--amber); border-color:var(--amber);}
+  .idea-add button{
+    background:var(--amber); border:none; color:#3a2400; font-weight:700;
+    padding:0 20px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:.88rem;
+  }
+  .idea-add button:hover{background:#ffc978;}
+
+  .idea-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(210px, 1fr));
+    gap:20px;
+  }
+  .idea-card{
+    background:var(--paper);
+    color:#2b2415;
+    padding:18px 16px 16px;
+    min-height:130px;
+    box-shadow: 0 10px 18px var(--paper-shadow);
+    position:relative;
+    transform:rotate(var(--r,-1deg));
+    display:flex; flex-direction:column; gap:10px;
+    font-size:.9rem;
+  }
+  .idea-card:nth-child(3n){--r:1.2deg;}
+  .idea-card:nth-child(3n+1){--r:-1.5deg;}
+  .idea-card:nth-child(3n+2){--r:0.6deg;}
+  .idea-card::before{
+    content:"";
+    position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+    width:14px; height:14px; border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #ffe27a, var(--amber) 60%, #c9860a 100%);
+    box-shadow:0 3px 4px rgba(0,0,0,0.4);
+  }
+  .idea-card .txt{flex:1; line-height:1.45;}
+  .idea-card .idea-actions{display:flex; gap:6px; align-items:center;}
+  .idea-card select{
+    flex:1; font-family:inherit; font-size:.78rem; padding:5px 6px;
+    border:1px solid #2b2415; background:#fff; color:#2b2415;
+  }
+  .idea-card .go{
+    background:#2b2415; color:var(--paper); border:none; padding:5px 10px;
+    font-size:.75rem; cursor:pointer; font-weight:600;
+  }
+  .idea-card .go:hover{background:#463a24;}
+  .idea-card .del-idea{
+    position:absolute; top:6px; left:8px; background:none; border:none;
+    color:#6b5f45; cursor:pointer; font-size:.85rem;
+  }
+  .idea-card .del-idea:hover{color:#b3261e;}
+
+  .empty-board{color:var(--ink-dim); font-size:.85rem; padding:20px 0; text-align:center;}
+
+  footer{text-align:center; color:var(--ink-dim); font-size:.75rem; padding:40px 0 10px; font-family:'JetBrains Mono',monospace; direction:ltr;}
+
+  @media (max-width:900px){
+    .week-grid{grid-template-columns:repeat(7, minmax(220px,1fr));}
+  }
+
+  /* ===== entrance effects ===== */
+  @keyframes taskEnter{
+    from{opacity:0; transform:translateY(-8px) scale(.97);}
+    to{opacity:1; transform:translateY(0) scale(1);}
+  }
+  @keyframes taskFlash{
+    0%{background:rgba(111,216,255,.4); border-inline-start-color:var(--amber);}
+    100%{background:rgba(255,255,255,.04);}
+  }
+  .task-enter{animation: taskEnter .32s ease, taskFlash 1s ease;}
+
+  @keyframes ideaEnter{
+    from{opacity:0; transform:translateY(10px) scale(.9);}
+    to{opacity:1; transform:translateY(0) scale(1);}
+  }
+  .idea-enter{animation: ideaEnter .38s cubic-bezier(.2,.9,.3,1.3);}
+
+  @keyframes chipPulse{
+    0%{transform:scale(1);}
+    35%{transform:scale(1.12);}
+    100%{transform:scale(1);}
+  }
+  .chip-pulse{animation: chipPulse .4s ease;}
+
+  .day-add button, .idea-add button{transition:transform .12s ease, background .15s ease;}
+  .day-add button:active, .idea-add button:active{transform:scale(.9);}
+
+  /* ===== reminders: due task highlight ===== */
+  @keyframes dueGlow{
+    0%, 100%{box-shadow:0 0 0 rgba(255,140,60,0);}
+    50%{box-shadow:0 0 14px rgba(255,140,60,.55);}
+  }
+  .task.task-due{
+    border-inline-start-color:var(--amber) !important;
+    background:rgba(255,184,77,0.14);
+    animation: dueGlow 1.4s ease-in-out infinite;
+  }
+  .task.task-due .time-badge{color:#ffd28a;}
+
+  /* ===== sound toggle button ===== */
+  .sound-toggle{
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--blue-line-strong);
+    color:var(--ink-dim);
+    padding:9px 16px;
+    cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.76rem;
+    direction:ltr;
+    transition:.2s;
+  }
+  .sound-toggle:hover{border-color:var(--cyan); color:var(--ink);}
+  .sound-toggle.on{color:var(--cyan); border-color:var(--cyan);}
+  .sound-toggle .bell{font-size:.9rem;}
+
+  /* ===== toast notifications ===== */
+  #toastContainer{
+    position:fixed; top:16px; left:50%; transform:translateX(-50%);
+    display:flex; flex-direction:column; gap:10px;
+    z-index:100; width:min(92vw, 380px);
+  }
+  @keyframes toastIn{
+    from{opacity:0; transform:translateY(-14px) scale(.96);}
+    to{opacity:1; transform:translateY(0) scale(1);}
+  }
+  @keyframes toastOut{
+    from{opacity:1; transform:translateY(0);}
+    to{opacity:0; transform:translateY(-10px);}
+  }
+  .toast{
+    background:#0e2c48;
+    border:1px solid var(--amber);
+    box-shadow:0 10px 26px rgba(0,0,0,.45);
+    padding:14px 16px;
+    display:flex; gap:12px; align-items:flex-start;
+    animation: toastIn .3s ease;
+  }
+  .toast.out{animation: toastOut .25s ease forwards;}
+  .toast .icon{font-size:1.3rem; line-height:1;}
+  .toast .body{flex:1;}
+  .toast .title{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:.9rem; color:var(--amber); margin-bottom:3px;}
+  .toast .msg{font-size:.85rem; color:var(--ink);}
+  .toast .close{background:none; border:none; color:var(--ink-dim); cursor:pointer; font-size:1rem;}
+  .toast .close:hover{color:var(--ink);}
+
+  /* ===== mobile responsiveness ===== */
+  @media (max-width:680px){
+    .wrap{padding:0 16px;}
+    header{padding:26px 0 20px;}
+    header .top-row{flex-direction:column; align-items:flex-start;}
+    .stats-row{width:100%;}
+    .stat-chip{flex:1 1 calc(50% - 7px); min-width:0;}
+    .load-bars{display:none;}
+
+    .week-grid{
+      grid-template-columns:1fr;
+      overflow-x:visible;
+    }
+    .day-card{min-height:0;}
+    .task-list{max-height:220px;}
+
+    .idea-grid{grid-template-columns:1fr 1fr; gap:14px;}
+    .idea-add{max-width:none; flex-wrap:wrap;}
+    .idea-add button{flex:1 1 100%;}
+
+    .board{padding:18px;}
+  }
+  @media (max-width:420px){
+    .idea-grid{grid-template-columns:1fr;}
+    .stat-chip{flex:1 1 100%;}
+  }
+
+  :focus-visible{outline:2px solid var(--cyan); outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){*{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div id="toastContainer"></div>
+  <header>
+    <div class="top-row">
+      <div>
+        <span class="tag mono">// WEEKLY OPS BOARD</span>
+        <h1>لوحة التخطيط الأسبوعية</h1>
+        <p class="sub">نظّم مهام أسبوعك في الجدول، واحتفظ بأفكارك المستقبلية في لوحة الأفكار حتى تجدولها في اليوم المناسب.</p>
+        <button class="sound-toggle" id="soundToggle" style="margin-top:14px;">
+          <span class="bell">🔔</span><span id="soundToggleLabel">التنبيهات الصوتية: مفعّلة</span>
+        </button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-chip"><div class="num" id="statTotal">0</div><div class="lbl">إجمالي المهام</div></div>
+        <div class="stat-chip"><div class="num" id="statDone">0</div><div class="lbl">مُنجزة</div></div>
+        <div class="stat-chip"><div class="num" id="statPct">0%</div><div class="lbl">نسبة الإنجاز</div></div>
+        <div class="stat-chip"><div class="num" id="statIdeas">0</div><div class="lbl">أفكار بالانتظار</div></div>
+      </div>
+    </div>
+    <div class="load-bars" id="loadBars"></div>
+  </header>
+
+  <section class="week-section">
+    <div class="section-title"><h2 class="display">جدول الأسبوع</h2><div class="line"></div></div>
+    <div class="week-grid" id="weekGrid"></div>
+  </section>
+
+  <section class="ideas-section">
+    <div class="board">
+      <div class="board-head">
+        <div>
+          <h2 class="display">لوحة الأفكار</h2>
+          <p>اكتب أي فكرة تخطر ببالك دون الحاجة لتحديد يومها فورًا، ثم جدولها لاحقًا ليوم مناسب من الأسبوع.</p>
+        </div>
+      </div>
+      <div class="idea-add">
+        <input type="text" id="ideaInput" placeholder="فكرة جديدة... مثال: تعلّم مكتبة جديدة">
+        <button id="ideaAddBtn">تثبيت الفكرة</button>
+      </div>
+      <div class="idea-grid" id="ideaGrid"></div>
+      <div class="empty-board" id="emptyBoard" style="display:none;">لا توجد أفكار بعد — أضف أول فكرة أعلاه.</div>
+    </div>
+  </section>
+
+  <footer>weekly-planner · auto-saved</footer>
+</div>
+
+<script>
+const DAYS = ["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
+const STORAGE_KEY = 'weekly-planner-state';
+
+let state = {
+  days: DAYS.map(() => []), // each: [{id, text, done, time}]
+  ideas: [], // [{id, text}]
+  settings: { soundEnabled: true }
+};
+let uid = 1;
+const nextId = () => uid++;
+
+let lastAddedTaskId = null;
+let lastAddedIdeaId = null;
+let pulseIdeasStat = false;
+let dueTaskIds = new Set();
+let remindedKeys = new Set();
+let lastCheckTime = null;
+
+let saveTimer = null;
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify({state, uid}), false);
+    }catch(err){
+      console.error('تعذّر حفظ البيانات:', err);
+    }
+  }, 250);
+}
+
+async function loadState(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if(result && result.value){
+      const parsed = JSON.parse(result.value);
+      if(parsed.state && Array.isArray(parsed.state.days) && parsed.state.days.length === DAYS.length){
+        state = parsed.state;
+        if(!state.settings) state.settings = { soundEnabled: true };
+        uid = parsed.uid || 1;
+      }
+    }
+  }catch(err){
+    // لا توجد بيانات محفوظة بعد، أو تعذّر الوصول للتخزين — نبدأ بحالة فارغة
+  }
+  updateSoundToggleUI();
+  render();
+  lastCheckTime = currentHHMM();
+  setInterval(checkReminders, 15000);
+}
+
+function addTask(dayIndex, text, time){
+  if(!text.trim()) return;
+  const task = {id: nextId(), text: text.trim(), done:false, time: time || ''};
+  state.days[dayIndex].push(task);
+  lastAddedTaskId = task.id;
+  render();
+  saveState();
+}
+function toggleTask(dayIndex, id){
+  const t = state.days[dayIndex].find(t => t.id === id);
+  if(t) t.done = !t.done;
+  dueTaskIds.delete(id);
+  render();
+  saveState();
+}
+function deleteTask(dayIndex, id){
+  state.days[dayIndex] = state.days[dayIndex].filter(t => t.id !== id);
+  dueTaskIds.delete(id);
+  render();
+  saveState();
+}
+function addIdea(text){
+  if(!text.trim()) return;
+  const idea = {id: nextId(), text: text.trim()};
+  state.ideas.push(idea);
+  lastAddedIdeaId = idea.id;
+  render();
+  saveState();
+}
+function deleteIdea(id){
+  state.ideas = state.ideas.filter(i => i.id !== id);
+  render();
+  saveState();
+}
+function scheduleIdea(id, dayIndex){
+  const idea = state.ideas.find(i => i.id === id);
+  if(!idea) return;
+  const task = {id: nextId(), text: idea.text, done:false, time:''};
+  state.days[dayIndex].push(task);
+  state.ideas = state.ideas.filter(i => i.id !== id);
+  lastAddedTaskId = task.id;
+  render();
+  saveState();
+}
+
+function render(){
+  // week grid
+  const weekGrid = document.getElementById('weekGrid');
+  weekGrid.innerHTML = '';
+  state.days.forEach((tasks, di) => {
+    const card = document.createElement('div');
+    card.className = 'day-card';
+
+    const head = document.createElement('div');
+    head.className = 'day-head';
+    head.innerHTML = `<div class="name">${DAYS[di]}</div><div class="count mono">${tasks.filter(t=>t.done).length}/${tasks.length} done</div>`;
+    card.appendChild(head);
+
+    const list = document.createElement('div');
+    list.className = 'task-list';
+    if(tasks.length === 0){
+      const hint = document.createElement('div');
+      hint.className = 'empty-hint';
+      hint.textContent = 'لا مهام بعد';
+      list.appendChild(hint);
+    }
+    const sorted = [...tasks].sort((a,b) => {
+      if(a.time && b.time) return a.time.localeCompare(b.time);
+      if(a.time && !b.time) return -1;
+      if(!a.time && b.time) return 1;
+      return 0;
+    });
+    sorted.forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'task' + (t.done ? ' done' : '') + (t.id === lastAddedTaskId ? ' task-enter' : '') + (dueTaskIds.has(t.id) ? ' task-due' : '');
+      row.innerHTML = `
+        <input type="checkbox" ${t.done ? 'checked' : ''}>
+        <div class="txt-col">
+          ${t.time ? `<div class="time-badge">${t.time}</div>` : ''}
+          <div class="txt"></div>
+        </div>
+        <button class="del" title="حذف">×</button>
+      `;
+      row.querySelector('.txt').textContent = t.text;
+      row.querySelector('input').addEventListener('change', () => toggleTask(di, t.id));
+      row.querySelector('.del').addEventListener('click', () => deleteTask(di, t.id));
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+
+    const addRow = document.createElement('div');
+    addRow.className = 'day-add';
+    addRow.innerHTML = `<input type="time" title="الساعة (اختياري)"><input type="text" placeholder="أضف مهمة..."><button>+</button>`;
+    const timeInput = addRow.querySelector('input[type=time]');
+    const input = addRow.querySelector('input[type=text]');
+    const btn = addRow.querySelector('button');
+    const submit = () => { addTask(di, input.value, timeInput.value); input.value=''; timeInput.value=''; };
+    btn.addEventListener('click', submit);
+    input.addEventListener('keydown', e => { if(e.key === 'Enter') submit(); });
+    card.appendChild(addRow);
+
+    weekGrid.appendChild(card);
+  });
+  lastAddedTaskId = null;
+
+  // load bars
+  const loadBars = document.getElementById('loadBars');
+  loadBars.innerHTML = '';
+  const maxCount = Math.max(1, ...state.days.map(d => d.length));
+  state.days.forEach((tasks, di) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'load-bar';
+    const barHeight = tasks.length === 0 ? 3 : Math.max(6, (tasks.length / maxCount) * 40);
+    wrap.innerHTML = `<div class="bar" style="height:${barHeight}px"></div><div class="d mono">${DAYS[di].slice(0,3)}</div>`;
+    loadBars.appendChild(wrap);
+  });
+
+  // ideas
+  const ideaGrid = document.getElementById('ideaGrid');
+  ideaGrid.innerHTML = '';
+  document.getElementById('emptyBoard').style.display = state.ideas.length === 0 ? 'block' : 'none';
+  state.ideas.forEach(idea => {
+    const card = document.createElement('div');
+    card.className = 'idea-card' + (idea.id === lastAddedIdeaId ? ' idea-enter' : '');
+    card.innerHTML = `
+      <button class="del-idea" title="حذف الفكرة">×</button>
+      <div class="txt"></div>
+      <div class="idea-actions">
+        <select></select>
+        <button class="go">جدولة</button>
+      </div>
+    `;
+    card.querySelector('.txt').textContent = idea.text;
+    const select = card.querySelector('select');
+    DAYS.forEach((d, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = d;
+      select.appendChild(opt);
+    });
+    card.querySelector('.go').addEventListener('click', () => scheduleIdea(idea.id, parseInt(select.value)));
+    card.querySelector('.del-idea').addEventListener('click', () => deleteIdea(idea.id));
+    ideaGrid.appendChild(card);
+  });
+  lastAddedIdeaId = null;
+
+  // stats
+  const allTasks = state.days.flat();
+  const done = allTasks.filter(t => t.done).length;
+  const statTotal = document.getElementById('statTotal');
+  const statDone = document.getElementById('statDone');
+  const statIdeas = document.getElementById('statIdeas');
+  statTotal.textContent = allTasks.length;
+  statDone.textContent = done;
+  document.getElementById('statPct').textContent = allTasks.length ? Math.round(done/allTasks.length*100)+'%' : '0%';
+  statIdeas.textContent = state.ideas.length;
+
+  if(pulseIdeasStat){
+    [statTotal, statIdeas].forEach(el => {
+      el.classList.remove('chip-pulse');
+      void el.offsetWidth; // إعادة تشغيل الحركة
+      el.classList.add('chip-pulse');
+    });
+    pulseIdeasStat = false;
+  }
+}
+
+document.getElementById('ideaAddBtn').addEventListener('click', () => {
+  const input = document.getElementById('ideaInput');
+  pulseIdeasStat = true;
+  addIdea(input.value);
+  input.value = '';
+});
+document.getElementById('ideaInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ pulseIdeasStat = true; addIdea(e.target.value); e.target.value=''; }
+});
+
+/* ===== sound engine (Web Audio, no external files) ===== */
+let audioCtx = null;
+function unlockAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ /* غير مدعوم */ }
+  }else if(audioCtx.state === 'suspended'){
+    audioCtx.resume();
+  }
+}
+['click','keydown','touchstart'].forEach(evt => document.addEventListener(evt, unlockAudio, {once:true}));
+
+function playChime(){
+  if(!state.settings.soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  [880, 1175].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, now + i*0.22);
+    gain.gain.exponentialRampToValueAtTime(0.28, now + i*0.22 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + i*0.22 + 0.35);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now + i*0.22);
+    osc.stop(now + i*0.22 + 0.36);
+  });
+}
+
+/* ===== toast notifications ===== */
+function showToast(dayLabel, timeLabel, text){
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `
+    <div class="icon">⏰</div>
+    <div class="body">
+      <div class="title">حان وقت مهمة</div>
+      <div class="msg"></div>
+    </div>
+    <button class="close">×</button>
+  `;
+  toast.querySelector('.msg').textContent = `${timeLabel} · ${dayLabel} — ${text}`;
+  const remove = () => {
+    toast.classList.add('out');
+    setTimeout(() => toast.remove(), 260);
+  };
+  toast.querySelector('.close').addEventListener('click', remove);
+  container.appendChild(toast);
+  setTimeout(remove, 8000);
+}
+
+/* ===== reminder checker ===== */
+function currentHHMM(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function todayIndex(){
+  return (new Date().getDay() + 6) % 7; // يحوّل الأحد=0 إلى ترتيبنا (الاثنين=0 ... الأحد=6)
+}
+function checkReminders(){
+  const now = currentHHMM();
+  if(lastCheckTime === null){ lastCheckTime = now; return; }
+  const di = todayIndex();
+  const dateKey = new Date().toDateString();
+  let firedAny = false;
+
+  state.days[di].forEach(t => {
+    if(t.done || !t.time) return;
+    const key = t.id + '|' + dateKey;
+    const isDue = t.time > lastCheckTime && t.time <= now;
+    if(isDue && !remindedKeys.has(key)){
+      remindedKeys.add(key);
+      dueTaskIds.add(t.id);
+      showToast(DAYS[di], t.time, t.text);
+      playChime();
+      firedAny = true;
+    }
+  });
+
+  lastCheckTime = now;
+  if(firedAny) render();
+}
+
+/* ===== sound toggle button ===== */
+function updateSoundToggleUI(){
+  const btn = document.getElementById('soundToggle');
+  const label = document.getElementById('soundToggleLabel');
+  const on = state.settings.soundEnabled;
+  btn.classList.toggle('on', on);
+  label.textContent = on ? 'التنبيهات الصوتية: مفعّلة' : 'التنبيهات الصوتية: متوقفة';
+  btn.querySelector('.bell').textContent = on ? '🔔' : '🔕';
+}
+document.getElementById('soundToggle').addEventListener('click', () => {
+  unlockAudio();
+  state.settings.soundEnabled = !state.settings.soundEnabled;
+  updateSoundToggleUI();
+  saveState();
+  if(state.settings.soundEnabled) playChime();
+});
+
+loadState();
+</script>
+</body>
+</html>
